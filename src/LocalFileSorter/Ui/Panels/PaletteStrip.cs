@@ -8,6 +8,7 @@ using LocalFileSorter.Ui.Widgets;
 
 using SFML.Graphics;
 using SFML.System;
+using SFML.Window;
 
 namespace LocalFileSorter.Ui.Panels;
 
@@ -53,7 +54,8 @@ public sealed class PaletteStrip
 
         FileEntry? active = session.ActiveFile;
         bool insideStrip = input.IsHovering(content);
-        bool enabled = insideStrip && active is not null && active.State != FileState.Moved;
+        bool assignable = active is not null && active.State != FileState.Moved;
+        bool enabled = insideStrip && assignable;
 
         painter.PushClip(content);
 
@@ -68,7 +70,8 @@ public sealed class PaletteStrip
 
             bool selected = active?.AssignedBucket == bucket.Id;
 
-            if (ColorSwatch.Draw(painter, input, chip, bucket.Color.ToSfml(), selected, enabled))
+            bool clicked = ColorSwatch.Draw(painter, input, chip, bucket.Color.ToSfml(), selected, enabled);
+            if (clicked || (assignable && HotkeyPressed(input, index)))
             {
                 plan.ToggleActive(bucket);
             }
@@ -79,6 +82,23 @@ public sealed class PaletteStrip
         painter.PopClip();
         scroll.DrawBar(painter, area, contentHeight);
     }
+
+    private static readonly Keyboard.Key[] BucketHotkeys =
+    [
+        Keyboard.Key.Num1,
+        Keyboard.Key.Num2,
+        Keyboard.Key.Num3,
+        Keyboard.Key.Num4,
+        Keyboard.Key.Num5,
+        Keyboard.Key.Num6,
+        Keyboard.Key.Num7,
+        Keyboard.Key.Num8,
+        Keyboard.Key.Num9,
+        Keyboard.Key.Num0,
+    ];
+
+    private static bool HotkeyPressed(UiContext input, int index) =>
+        index < BucketHotkeys.Length && input.KeyPressed(BucketHotkeys[index]);
 
     private static int Columns(float width) =>
         Math.Max(1, (int)((width + UiTheme.SwatchGap) / (UiTheme.SwatchWidth + UiTheme.SwatchGap)));
